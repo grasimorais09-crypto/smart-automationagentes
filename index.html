@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Smart Automation — Agentes de IA</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#070d1a;
+  --bg2:#0d1628;
+  --bg3:#111f35;
+  --border:#ffffff12;
+  --border2:#ffffff20;
+  --text:#e8e8f0;
+  --muted:#8888a0;
+  --accent:#00c2ff;
+  --accent2:#0090c0;
+  --success:#2dd88a;
+  --danger:#f05a5a;
+  --warning:#f0a050;
+  --radius:10px;
+  --font:'DM Sans',sans-serif;
+  --mono:'DM Mono',monospace;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;}
+
+/* UTILS */
+.hidden{display:none!important;}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;padding:3px 8px;border-radius:999px;}
+.badge-green{background:#2dd88a18;color:var(--success);}
+.badge-amber{background:#f0a05018;color:var(--warning);}
+.badge-purple{background:#7c6af718;color:var(--accent);}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all .15s;font-family:var(--font);}
+.btn-primary{background:var(--accent);color:#07101f;font-weight:600;}
+.btn-primary:hover{background:var(--accent2);}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border2);}
+.btn-ghost:hover{color:var(--text);border-color:var(--border2);background:var(--bg3);}
+.btn-danger{background:#f05a5a18;color:var(--danger);border:1px solid #f05a5a30;}
+input,textarea,select{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:var(--font);font-size:13px;padding:9px 12px;width:100%;outline:none;transition:border .15s;}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px;}
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px;}
+.metric{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:14px;}
+.metric .val{font-size:24px;font-weight:600;margin-bottom:2px;}
+.metric .lbl{font-size:11px;color:var(--muted);}
+
+/* AUTH */
+#auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);}
+.auth-box{width:100%;max-width:400px;padding:20px;}
+.auth-logo{text-align:center;margin-bottom:32px;}
+.auth-logo h1{font-size:22px;font-weight:600;letter-spacing:-0.5px;}
+.auth-logo p{font-size:13px;color:var(--muted);margin-top:4px;}
+.auth-card{background:var(--bg2);border:1px solid var(--border);border-radius:16px;padding:28px;}
+.auth-tabs{display:flex;gap:4px;background:var(--bg3);border-radius:8px;padding:3px;margin-bottom:24px;}
+.auth-tab{flex:1;padding:7px;text-align:center;font-size:13px;cursor:pointer;border-radius:6px;color:var(--muted);transition:all .15s;}
+.auth-tab.active{background:var(--bg2);color:var(--text);font-weight:500;}
+.form-group{margin-bottom:14px;}
+.auth-submit{width:100%;margin-top:6px;justify-content:center;padding:10px;}
+.auth-error{background:#f05a5a15;border:1px solid #f05a5a30;border-radius:var(--radius);padding:10px 12px;font-size:13px;color:var(--danger);margin-bottom:14px;}
+
+/* APP LAYOUT */
+#app-screen{display:flex;min-height:100vh;}
+.sidebar{width:220px;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 12px;flex-shrink:0;}
+.sidebar-logo{display:flex;align-items:center;gap:8px;padding:4px 8px;margin-bottom:20px;}
+.sidebar-logo span{font-size:15px;font-weight:600;letter-spacing:-0.3px;}
+.logo-icon{width:28px;height:28px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.nav-section{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;padding:0 8px;margin:12px 0 6px;}
+.nav-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;font-size:13px;color:var(--muted);cursor:pointer;transition:all .12s;margin-bottom:2px;}
+.nav-item:hover{color:var(--text);background:var(--bg3);}
+.nav-item.active{color:var(--text);background:var(--bg3);font-weight:500;}
+.nav-item svg{width:16px;height:16px;flex-shrink:0;}
+.sidebar-bottom{margin-top:auto;padding-top:12px;border-top:1px solid var(--border);}
+.user-pill{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;cursor:pointer;}
+.user-pill:hover{background:var(--bg3);}
+.avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#0a2a6e,#00c2ff);border:1px solid #00c2ff44;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#fff;flex-shrink:0;}
+.main{flex:1;overflow:auto;}
+.page{display:none;padding:28px 32px;}
+.page.active{display:block;}
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+.page-title{font-size:18px;font-weight:600;letter-spacing:-0.3px;}
+
+/* DASHBOARD */
+.metrics-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;}
+.agents-table{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.table-header{display:grid;grid-template-columns:1fr 120px 120px 100px;gap:12px;padding:12px 16px;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border);}
+.table-row{display:grid;grid-template-columns:1fr 120px 120px 100px;gap:12px;padding:14px 16px;border-bottom:1px solid var(--border);align-items:center;transition:background .1s;}
+.table-row:last-child{border:none;}
+.table-row:hover{background:var(--bg3);}
+.agent-name{font-weight:500;font-size:13px;}
+.agent-channels{font-size:12px;color:var(--muted);}
+
+/* AGENTS PAGE */
+.agents-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;}
+.agent-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:18px;transition:border-color .15s;}
+.agent-card:hover{border-color:var(--border2);}
+.agent-card-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px;}
+.agent-icon{width:36px;height:36px;border-radius:9px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.agent-card h3{font-size:14px;font-weight:500;margin-bottom:3px;}
+.agent-card p{font-size:12px;color:var(--muted);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.agent-card-footer{display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);}
+.channel-pills{display:flex;gap:4px;flex-wrap:wrap;}
+.channel-pill{font-size:10px;padding:2px 7px;border-radius:999px;background:var(--bg3);border:1px solid var(--border2);color:var(--muted);}
+
+/* MODAL */
+.modal-backdrop{position:fixed;inset:0;background:#00000088;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:16px;padding:24px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.modal-title{font-size:15px;font-weight:600;}
+.modal-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;}
+.modal-close:hover{color:var(--text);}
+.modal-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border);}
+.channels-check{display:flex;flex-wrap:wrap;gap:8px;}
+.ch-opt{display:flex;align-items:center;gap:6px;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px;transition:all .12s;}
+.ch-opt.selected{border-color:var(--accent);color:var(--accent);background:#7c6af712;}
+
+/* CHAT PAGE */
+.chat-layout{display:grid;grid-template-columns:260px 1fr;gap:16px;height:calc(100vh - 120px);}
+.chat-agents-list{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;}
+.chat-agents-header{padding:14px 16px;font-size:12px;font-weight:500;color:var(--muted);border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.06em;}
+.chat-agent-item{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .1s;}
+.chat-agent-item:hover{background:var(--bg3);}
+.chat-agent-item.active{background:var(--bg3);}
+.chat-agent-item:last-child{border:none;}
+.chat-window{background:var(--bg2);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;}
+.chat-win-header{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.chat-messages{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;}
+.msg{max-width:75%;font-size:13px;line-height:1.6;}
+.msg-user{align-self:flex-end;background:var(--accent);color:#07101f;border-radius:12px 12px 3px 12px;padding:10px 14px;}
+.msg-bot{align-self:flex-start;background:var(--bg3);border-radius:12px 12px 12px 3px;padding:10px 14px;}
+.msg-bot.typing{color:var(--muted);}
+.chat-input-area{padding:14px 16px;border-top:1px solid var(--border);display:flex;gap:8px;}
+.chat-input-area input{flex:1;}
+.send-btn{padding:9px 16px;background:var(--accent);color:#fff;border:none;border-radius:var(--radius);cursor:pointer;font-size:13px;font-weight:500;flex-shrink:0;transition:background .15s;}
+.send-btn:hover{background:var(--accent2);}
+.send-btn:disabled{opacity:.5;cursor:not-allowed;}
+.no-agent{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);gap:8px;}
+
+/* LOADING */
+.loading{display:flex;align-items:center;justify-content:center;padding:40px;color:var(--muted);}
+.dot-pulse{display:flex;gap:4px;}
+.dot-pulse span{width:6px;height:6px;background:var(--accent);border-radius:50%;animation:dp .9s ease-in-out infinite;}
+.dot-pulse span:nth-child(2){animation-delay:.2s;}
+.dot-pulse span:nth-child(3){animation-delay:.4s;}
+@keyframes dp{0%,80%,100%{opacity:.2;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:12px 16px;font-size:13px;z-index:999;transform:translateY(100px);opacity:0;transition:all .3s;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.success{border-color:#2dd88a40;color:var(--success);}
+.toast.error{border-color:#f05a5a40;color:var(--danger);}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px;}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <h1><span style="color:#00c2ff;font-weight:700;letter-spacing:-0.5px;">Smart</span> <span style="color:#fff;">Automation</span></h1>
+      <p>Automação &amp; Soluções Digitais</p>
+    </div>
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <div class="auth-tab active" onclick="switchAuthTab('login')">Entrar</div>
+        <div class="auth-tab" onclick="switchAuthTab('register')">Criar conta</div>
+      </div>
+      <div id="auth-error" class="auth-error hidden"></div>
+
+      <!-- LOGIN -->
+      <div id="tab-login">
+        <div class="form-group">
+          <label>E-mail</label>
+          <input type="email" id="login-email" placeholder="voce@empresa.com"/>
+        </div>
+        <div class="form-group">
+          <label>Senha</label>
+          <input type="password" id="login-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/>
+        </div>
+        <button class="btn btn-primary auth-submit" onclick="doLogin()">Entrar</button>
+      </div>
+
+      <!-- REGISTER -->
+      <div id="tab-register" class="hidden">
+        <div class="form-group">
+          <label>Nome da empresa</label>
+          <input type="text" id="reg-company" placeholder="Minha Empresa Ltda"/>
+        </div>
+        <div class="form-group">
+          <label>Seu nome</label>
+          <input type="text" id="reg-name" placeholder="João Silva"/>
+        </div>
+        <div class="form-group">
+          <label>E-mail</label>
+          <input type="email" id="reg-email" placeholder="voce@empresa.com"/>
+        </div>
+        <div class="form-group">
+          <label>Senha</label>
+          <input type="password" id="reg-password" placeholder="mínimo 6 caracteres" onkeydown="if(event.key==='Enter')doRegister()"/>
+        </div>
+        <button class="btn btn-primary auth-submit" onclick="doRegister()">Criar conta grátis</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app-screen" class="hidden">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon" style="background:linear-gradient(135deg,#0a2a6e,#00c2ff);border-radius:50%;width:32px;height:32px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;border:1.5px solid #00c2ff44;">SA</div>
+      <span style="font-size:13px;"><span style="color:#00c2ff;font-weight:700;">Smart</span> <span style="color:#e8e8f0;">Automation</span></span>
+    </div>
+    <div class="nav-section">Plataforma</div>
+    <div class="nav-item active" onclick="showPage('dashboard')">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1" stroke-width="1.5"/><rect x="14" y="3" width="7" height="7" rx="1" stroke-width="1.5"/><rect x="3" y="14" width="7" height="7" rx="1" stroke-width="1.5"/><rect x="14" y="14" width="7" height="7" rx="1" stroke-width="1.5"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="showPage('agents')">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" stroke-width="1.5"/><path d="M6 20c0-3.314 2.686-6 6-6s6 2.686 6 6" stroke-width="1.5" stroke-linecap="round"/></svg>
+      Agentes
+    </div>
+    <div class="nav-item" onclick="showPage('chat')">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke-width="1.5"/></svg>
+      Testar agentes
+    </div>
+    <div class="sidebar-bottom">
+      <div class="user-pill" onclick="doLogout()">
+        <div class="avatar" id="user-avatar">--</div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="user-name">...</div>
+          <div style="font-size:11px;color:var(--muted);">Sair</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div class="page-title">Dashboard</div>
+        <span class="badge badge-green">● Sistema online</span>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric"><div class="val" id="m-agents">—</div><div class="lbl">Agentes criados</div></div>
+        <div class="metric"><div class="val" id="m-active">—</div><div class="lbl">Agentes ativos</div></div>
+        <div class="metric"><div class="val" id="m-plan">—</div><div class="lbl">Plano atual</div></div>
+        <div class="metric"><div class="val" style="color:var(--success)">OK</div><div class="lbl">Status da API</div></div>
+      </div>
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <span style="font-weight:500;">Seus agentes</span>
+          <button class="btn btn-primary" onclick="showPage('agents')" style="padding:6px 12px;font-size:12px;">+ Novo agente</button>
+        </div>
+        <div id="dash-agents-list">
+          <div class="loading"><div class="dot-pulse"><span></span><span></span><span></span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AGENTS -->
+    <div class="page" id="page-agents">
+      <div class="page-header">
+        <div class="page-title">Agentes</div>
+        <button class="btn btn-primary" onclick="openNewAgentModal()">+ Novo agente</button>
+      </div>
+      <div class="agents-grid" id="agents-grid">
+        <div class="loading"><div class="dot-pulse"><span></span><span></span><span></span></div></div>
+      </div>
+    </div>
+
+    <!-- CHAT -->
+    <div class="page" id="page-chat">
+      <div class="page-header">
+        <div class="page-title">Testar agentes</div>
+      </div>
+      <div class="chat-layout">
+        <div class="chat-agents-list">
+          <div class="chat-agents-header">Agentes ativos</div>
+          <div id="chat-agents-list">
+            <div class="loading"><div class="dot-pulse"><span></span><span></span><span></span></div></div>
+          </div>
+        </div>
+        <div class="chat-window">
+          <div class="chat-win-header" id="chat-win-header">
+            <div class="agent-icon">🤖</div>
+            <div>
+              <div style="font-weight:500;font-size:13px;" id="chat-agent-name">Selecione um agente</div>
+              <div style="font-size:11px;color:var(--muted);">Clique em um agente ao lado para começar</div>
+            </div>
+          </div>
+          <div class="chat-messages" id="chat-messages">
+            <div class="no-agent">
+              <div style="font-size:32px;">💬</div>
+              <div>Selecione um agente para testar</div>
+            </div>
+          </div>
+          <div class="chat-input-area">
+            <input type="text" id="chat-input" placeholder="Digite sua mensagem..." onkeydown="if(event.key==='Enter')sendChatMsg()" disabled/>
+            <button class="send-btn" id="chat-send" onclick="sendChatMsg()" disabled>Enviar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL NOVO AGENTE -->
+<div class="modal-backdrop hidden" id="agent-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Novo agente</div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="form-group">
+      <label>Nome do agente</label>
+      <input type="text" id="agent-name-input" placeholder="ex: Suporte da Loja"/>
+    </div>
+    <div class="form-group">
+      <label>Prompt do sistema</label>
+      <textarea id="agent-prompt-input" rows="5" placeholder="Você é um assistente de suporte da empresa X. Seja cordial e objetivo..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>Canais de atendimento</label>
+      <div class="channels-check" id="channels-check">
+        <div class="ch-opt selected" data-ch="webchat" onclick="toggleChannel(this)">💬 Web chat</div>
+        <div class="ch-opt" data-ch="whatsapp" onclick="toggleChannel(this)">📱 WhatsApp</div>
+        <div class="ch-opt" data-ch="email" onclick="toggleChannel(this)">📧 E-mail</div>
+        <div class="ch-opt" data-ch="voice" onclick="toggleChannel(this)">📞 Voz</div>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Status</label>
+      <select id="agent-active-input">
+        <option value="true">Ativo</option>
+        <option value="false">Rascunho</option>
+      </select>
+    </div>
+    <div id="modal-error" class="auth-error hidden"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveAgent()">Salvar agente</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:3000'
+let token = localStorage.getItem('ab_token')
+let user = JSON.parse(localStorage.getItem('ab_user') || 'null')
+let editingAgentId = null
+let currentAgent = null
+let currentConvId = null
+
+// ───── AUTH ─────
+function switchAuthTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='register')))
+  document.getElementById('tab-login').classList.toggle('hidden', tab!=='login')
+  document.getElementById('tab-register').classList.toggle('hidden', tab!=='register')
+  hideAuthError()
+}
+
+function showAuthError(msg) {
+  const el = document.getElementById('auth-error')
+  el.textContent = msg
+  el.classList.remove('hidden')
+}
+function hideAuthError() { document.getElementById('auth-error').classList.add('hidden') }
+
+async function doLogin() {
+  const email = document.getElementById('login-email').value.trim()
+  const password = document.getElementById('login-password').value
+  if (!email || !password) return showAuthError('Preencha e-mail e senha')
+  try {
+    const res = await fetch(`${API}/auth/login`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({email, password})
+    })
+    const data = await res.json()
+    if (!res.ok) return showAuthError(data.error || 'Erro ao entrar')
+    saveSession(data.token, data.user)
+    initApp()
+  } catch(e) {
+    showAuthError('Não foi possível conectar ao servidor. Verifique se o backend está rodando.')
+  }
+}
+
+async function doRegister() {
+  const company = document.getElementById('reg-company').value.trim()
+  const name = document.getElementById('reg-name').value.trim()
+  const email = document.getElementById('reg-email').value.trim()
+  const password = document.getElementById('reg-password').value
+  if (!company||!name||!email||!password) return showAuthError('Preencha todos os campos')
+  try {
+    const res = await fetch(`${API}/auth/register`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({company, name, email, password})
+    })
+    const data = await res.json()
+    if (!res.ok) return showAuthError(data.error || 'Erro ao criar conta')
+    showToast('Conta criada! Faça login.', 'success')
+    switchAuthTab('login')
+    document.getElementById('login-email').value = email
+  } catch(e) {
+    showAuthError('Não foi possível conectar ao servidor.')
+  }
+}
+
+function saveSession(t, u) {
+  token = t; user = u
+  localStorage.setItem('ab_token', t)
+  localStorage.setItem('ab_user', JSON.stringify(u))
+}
+
+function doLogout() {
+  localStorage.removeItem('ab_token')
+  localStorage.removeItem('ab_user')
+  token = null; user = null
+  document.getElementById('app-screen').classList.add('hidden')
+  document.getElementById('auth-screen').classList.remove('hidden')
+}
+
+// ───── APP ─────
+function initApp() {
+  document.getElementById('auth-screen').classList.add('hidden')
+  document.getElementById('app-screen').classList.remove('hidden')
+  document.getElementById('user-name').textContent = user?.name || user?.email || ''
+  document.getElementById('user-avatar').textContent = (user?.name||'U').substring(0,2).toUpperCase()
+  showPage('dashboard')
+}
+
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'))
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'))
+  document.getElementById('page-'+page).classList.add('active')
+  const navMap = {dashboard:0, agents:1, chat:2}
+  document.querySelectorAll('.nav-item')[navMap[page]]?.classList.add('active')
+  if(page==='dashboard') loadDashboard()
+  if(page==='agents') loadAgents()
+  if(page==='chat') loadChatAgents()
+}
+
+// ───── API HELPER ─────
+async function api(path, method='GET', body=null) {
+  const opts = { method, headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`} }
+  if(body) opts.body = JSON.stringify(body)
+  const res = await fetch(API+path, opts)
+  const data = await res.json()
+  if(res.status===401) { doLogout(); return null }
+  return {ok:res.ok, data}
+}
+
+// ───── DASHBOARD ─────
+async function loadDashboard() {
+  const r = await api('/agents')
+  if(!r) return
+  const agents = r.data
+  const active = agents.filter(a=>a.active).length
+  document.getElementById('m-agents').textContent = agents.length
+  document.getElementById('m-active').textContent = active
+  document.getElementById('m-plan').textContent = (user?.plan||'starter').toUpperCase()
+
+  const list = document.getElementById('dash-agents-list')
+  if(!agents.length) { list.innerHTML = '<div style="padding:20px;color:var(--muted);text-align:center;font-size:13px;">Nenhum agente ainda. <span style="color:var(--accent);cursor:pointer;" onclick="showPage(\'agents\')">Criar agente →</span></div>'; return }
+
+  list.innerHTML = `
+    <div class="table-header"><div>Agente</div><div>Canais</div><div>Status</div><div>Ações</div></div>
+    ${agents.map(a=>`
+      <div class="table-row">
+        <div><div class="agent-name">${a.name}</div></div>
+        <div><div class="agent-channels">${(a.channels||[]).join(', ')||'—'}</div></div>
+        <div>${a.active ? '<span class="badge badge-green">● Ativo</span>' : '<span class="badge badge-amber">Rascunho</span>'}</div>
+        <div><button class="btn btn-ghost" onclick="showPage(\'chat\')" style="padding:4px 10px;font-size:11px;">Testar</button></div>
+      </div>`).join('')}
+  `
+}
+
+// ───── AGENTS ─────
+async function loadAgents() {
+  const grid = document.getElementById('agents-grid')
+  grid.innerHTML = '<div class="loading"><div class="dot-pulse"><span></span><span></span><span></span></div></div>'
+  const r = await api('/agents')
+  if(!r) return
+  const agents = r.data
+  if(!agents.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:48px;color:var(--muted);">
+      <div style="font-size:32px;margin-bottom:12px;">🤖</div>
+      <div style="margin-bottom:16px;">Nenhum agente ainda</div>
+      <button class="btn btn-primary" onclick="openNewAgentModal()">+ Criar primeiro agente</button>
+    </div>`
+    return
+  }
+  grid.innerHTML = agents.map(a => `
+    <div class="agent-card">
+      <div class="agent-card-header">
+        <div style="display:flex;gap:10px;align-items:flex-start;">
+          <div class="agent-icon">${a.active?'🟢':'⚫'}</div>
+          <div>
+            <h3>${a.name}</h3>
+            <p>${a.system_prompt}</p>
+          </div>
+        </div>
+      </div>
+      <div class="agent-card-footer">
+        <div class="channel-pills">
+          ${(a.channels||[]).map(c=>`<span class="channel-pill">${c}</span>`).join('')||'<span class="channel-pill">sem canal</span>'}
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-ghost" onclick="openEditModal(${JSON.stringify(a).replace(/"/g,'&quot;')})" style="padding:4px 10px;font-size:11px;">Editar</button>
+          <button class="btn btn-danger" onclick="deleteAgent('${a.id}')" style="padding:4px 10px;font-size:11px;">Excluir</button>
+        </div>
+      </div>
+    </div>`).join('')
+}
+
+function openNewAgentModal() {
+  editingAgentId = null
+  document.getElementById('modal-title').textContent = 'Novo agente'
+  document.getElementById('agent-name-input').value = ''
+  document.getElementById('agent-prompt-input').value = ''
+  document.getElementById('agent-active-input').value = 'true'
+  document.querySelectorAll('.ch-opt').forEach(c => c.classList.toggle('selected', c.dataset.ch==='webchat'))
+  document.getElementById('modal-error').classList.add('hidden')
+  document.getElementById('agent-modal').classList.remove('hidden')
+}
+
+function openEditModal(agent) {
+  editingAgentId = agent.id
+  document.getElementById('modal-title').textContent = 'Editar agente'
+  document.getElementById('agent-name-input').value = agent.name
+  document.getElementById('agent-prompt-input').value = agent.system_prompt
+  document.getElementById('agent-active-input').value = agent.active ? 'true' : 'false'
+  const chs = agent.channels || []
+  document.querySelectorAll('.ch-opt').forEach(c => c.classList.toggle('selected', chs.includes(c.dataset.ch)))
+  document.getElementById('modal-error').classList.add('hidden')
+  document.getElementById('agent-modal').classList.remove('hidden')
+}
+
+function closeModal() { document.getElementById('agent-modal').classList.add('hidden') }
+
+function toggleChannel(el) { el.classList.toggle('selected') }
+
+async function saveAgent() {
+  const name = document.getElementById('agent-name-input').value.trim()
+  const system_prompt = document.getElementById('agent-prompt-input').value.trim()
+  const active = document.getElementById('agent-active-input').value === 'true'
+  const channels = [...document.querySelectorAll('.ch-opt.selected')].map(c=>c.dataset.ch)
+  if(!name||!system_prompt) {
+    document.getElementById('modal-error').textContent = 'Nome e prompt são obrigatórios'
+    document.getElementById('modal-error').classList.remove('hidden')
+    return
+  }
+  const body = {name, system_prompt, active, channels}
+  const r = editingAgentId
+    ? await api(`/agents/${editingAgentId}`, 'PUT', body)
+    : await api('/agents', 'POST', body)
+  if(!r||!r.ok) {
+    document.getElementById('modal-error').textContent = r?.data?.error || 'Erro ao salvar'
+    document.getElementById('modal-error').classList.remove('hidden')
+    return
+  }
+  closeModal()
+  showToast(editingAgentId ? 'Agente atualizado!' : 'Agente criado!', 'success')
+  loadAgents()
+}
+
+async function deleteAgent(id) {
+  if(!confirm('Excluir este agente?')) return
+  await api(`/agents/${id}`, 'DELETE')
+  showToast('Agente excluído', 'success')
+  loadAgents()
+}
+
+// ───── CHAT ─────
+async function loadChatAgents() {
+  const list = document.getElementById('chat-agents-list')
+  const r = await api('/agents')
+  if(!r) return
+  const active = r.data.filter(a=>a.active)
+  if(!active.length) {
+    list.innerHTML = '<div style="padding:16px;color:var(--muted);font-size:12px;">Nenhum agente ativo. Crie e ative um agente primeiro.</div>'
+    return
+  }
+  list.innerHTML = active.map(a=>`
+    <div class="chat-agent-item" onclick="selectChatAgent(${JSON.stringify(a).replace(/"/g,'&quot;')}, this)">
+      <div class="agent-icon" style="width:32px;height:32px;font-size:14px;">🤖</div>
+      <div>
+        <div style="font-size:13px;font-weight:500;">${a.name}</div>
+        <div style="font-size:11px;color:var(--muted);">${(a.channels||[]).join(' · ')||'sem canal'}</div>
+      </div>
+    </div>`).join('')
+}
+
+function selectChatAgent(agent, el) {
+  document.querySelectorAll('.chat-agent-item').forEach(i=>i.classList.remove('active'))
+  el.classList.add('active')
+  currentAgent = agent
+  currentConvId = null
+  document.getElementById('chat-agent-name').textContent = agent.name
+  document.getElementById('chat-messages').innerHTML = `<div class="msg msg-bot">Olá! Sou ${agent.name}. Como posso ajudar?</div>`
+  document.getElementById('chat-input').disabled = false
+  document.getElementById('chat-send').disabled = false
+  document.getElementById('chat-input').focus()
+}
+
+async function sendChatMsg() {
+  const input = document.getElementById('chat-input')
+  const text = input.value.trim()
+  if(!text || !currentAgent) return
+  input.value = ''
+  document.getElementById('chat-send').disabled = true
+
+  const msgs = document.getElementById('chat-messages')
+  const userMsg = document.createElement('div')
+  userMsg.className = 'msg msg-user'
+  userMsg.textContent = text
+  msgs.appendChild(userMsg)
+
+  const typing = document.createElement('div')
+  typing.className = 'msg msg-bot typing'
+  typing.innerHTML = '<div class="dot-pulse"><span></span><span></span><span></span></div>'
+  msgs.appendChild(typing)
+  msgs.scrollTop = msgs.scrollHeight
+
+  try {
+    const r = await api('/chat', 'POST', {
+      agent_id: currentAgent.id,
+      conversation_id: currentConvId,
+      message: text,
+      channel: 'webchat'
+    })
+    typing.remove()
+    if(!r||!r.ok) {
+      const err = document.createElement('div')
+      err.className = 'msg msg-bot'
+      err.style.color = 'var(--danger)'
+      err.textContent = r?.data?.error || 'Erro ao processar mensagem'
+      msgs.appendChild(err)
+    } else {
+      currentConvId = r.data.conversation_id
+      const reply = document.createElement('div')
+      reply.className = 'msg msg-bot'
+      reply.textContent = r.data.reply
+      msgs.appendChild(reply)
+    }
+  } catch(e) {
+    typing.remove()
+    const err = document.createElement('div')
+    err.className = 'msg msg-bot'
+    err.style.color = 'var(--danger)'
+    err.textContent = 'Erro de conexão com o servidor'
+    msgs.appendChild(err)
+  }
+  msgs.scrollTop = msgs.scrollHeight
+  document.getElementById('chat-send').disabled = false
+  input.focus()
+}
+
+// ───── TOAST ─────
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast')
+  t.textContent = msg
+  t.className = `toast ${type} show`
+  setTimeout(()=>t.classList.remove('show'), 3000)
+}
+
+// ───── INIT ─────
+if(token && user) initApp()
+</script>
+</body>
+</html>
